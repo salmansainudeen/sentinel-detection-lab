@@ -1,0 +1,10 @@
+// 1. Brute force: 5 or more failed logons on ONE account from ONE address inside 5 minutes
+// ATT&CK: T1110.001 Password Guessing | Severity: Medium | Wazuh twin: 100101
+// Schedule in Sentinel: run every 5 minutes, look back 10 minutes
+SecurityEvent
+| where EventID == 4625
+| where IpAddress !in ("-", "")
+| extend User = tolower(TargetUserName)
+| summarize Failures = count(), FirstFail = min(TimeGenerated), LastFail = max(TimeGenerated) by IpAddress, User, Computer, Window = bin(TimeGenerated, 5m)
+| where Failures >= 5
+| project TimeGenerated = LastFail, Computer, IpAddress, User, Failures, FirstFail

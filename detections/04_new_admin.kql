@@ -1,0 +1,7 @@
+// 4. New account, or an account added to the local Administrators group
+// ATT&CK: T1136.001 Create Local Account, T1098 Account Manipulation | Severity: Medium | Wazuh twins: 100103, 100104
+// Schedule in Sentinel: run every 5 minutes, look back 10 minutes
+SecurityEvent
+| where EventID == 4720 or (EventID == 4732 and TargetSid == "S-1-5-32-544")
+| extend What = iff(EventID == 4720, "New account created", "Added to Administrators")
+| project TimeGenerated, Computer, What, DoneBy = SubjectAccount, TargetAccount, TargetSid, MemberSid

@@ -1,0 +1,10 @@
+// 5. Discovery burst: one user runs 3 or more DIFFERENT look-around tools on one machine inside 10 minutes
+// ATT&CK: T1033 System Owner/User Discovery, T1087 Account Discovery, T1082 System Information Discovery | Severity: Low | Wazuh twin: 100106
+// Schedule in Sentinel: run every 10 minutes, look back 20 minutes
+SecurityEvent
+| where EventID == 4688
+| where Process in~ ("whoami.exe", "net.exe", "nltest.exe", "systeminfo.exe", "ipconfig.exe", "quser.exe", "tasklist.exe")
+| where CommandLine !contains " /add" and CommandLine !contains " /delete"
+| summarize Tools = dcount(tolower(Process)), Commands = make_set(CommandLine), LastSeen = max(TimeGenerated) by Computer, SubjectUserName, Window = bin(TimeGenerated, 10m)
+| where Tools >= 3
+| project TimeGenerated = LastSeen, Computer, SubjectUserName, Tools, Commands

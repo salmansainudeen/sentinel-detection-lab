@@ -1,0 +1,16 @@
+// 3. Success after failures: 5 or more failed logons, then a good logon, same account and address, within 30 minutes
+// ATT&CK: T1110 Brute Force (it worked) | Severity: High | Wazuh twin: none yet
+// Schedule in Sentinel: run every 10 minutes, look back 1 hour
+SecurityEvent
+| where EventID == 4624
+| extend User = tolower(TargetUserName)
+| join kind=inner (
+    SecurityEvent
+    | where EventID == 4625
+    | where IpAddress !in ("-", "")
+    | extend User = tolower(TargetUserName)
+    | summarize Failures = count(), LastFail = max(TimeGenerated) by IpAddress, User, Window = bin(TimeGenerated, 10m)
+    | where Failures >= 5
+  ) on IpAddress, User
+| where TimeGenerated > LastFail and TimeGenerated <= LastFail + 30m
+| project TimeGenerated, Computer, IpAddress, User, LogonType, Failures, LastFail
